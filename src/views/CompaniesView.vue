@@ -1,11 +1,29 @@
 <script setup>
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 import { useCompaniesStore } from '../stores/companies'
 import CompanyCard from '../components/CompanyCard.vue'
 import CompanyForm from '../components/CompanyForm.vue'
+import SearchFilter from '../components/SearchFilter.vue'
 
 const store = useCompaniesStore()
 const showForm = ref(false)
+const search = ref('')
+const statusFilter = ref('')
+
+const filteredCompanies = computed(() => {
+  const query = search.value.trim().toLowerCase()
+
+  return store.companies.filter((company) => {
+    const matchesStatus = !statusFilter.value || company.status === statusFilter.value
+    const matchesText =
+      !query ||
+      company.name.toLowerCase().includes(query) ||
+      company.city.toLowerCase().includes(query) ||
+      company.email.toLowerCase().includes(query)
+
+    return matchesStatus && matchesText
+  })
+})
 
 function handleAdd(data) {
   store.addCompany(data)
@@ -23,12 +41,16 @@ function handleAdd(data) {
 
   <CompanyForm v-if="showForm" class="mb-6" submit-label="Pridať" @submit="handleAdd" />
 
-  <div class="divide-y divide-line rounded-lg border border-line">
+  <SearchFilter v-model:search="search" v-model:status="statusFilter" class="mb-4" />
+
+  <div v-if="filteredCompanies.length" class="divide-y divide-line rounded-lg border border-line">
     <CompanyCard
-      v-for="company in store.companies"
+      v-for="company in filteredCompanies"
       :key="company.id"
       :company="company"
       @remove="store.removeCompany"
     />
   </div>
+
+  <p v-else class="text-muted">Žiadna firma nezodpovedá hľadaniu.</p>
 </template>

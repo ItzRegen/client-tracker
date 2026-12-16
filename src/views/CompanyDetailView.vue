@@ -1,9 +1,11 @@
 <script setup>
-import { computed } from 'vue'
+import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useCompaniesStore } from '../stores/companies'
 import CompanyForm from '../components/CompanyForm.vue'
 import StatusBadge from '../components/StatusBadge.vue'
+import EmailPanel from '../components/EmailPanel.vue'
+import ConfirmDialog from '../components/ConfirmDialog.vue'
 
 const props = defineProps({
   id: { type: String, required: true },
@@ -11,6 +13,7 @@ const props = defineProps({
 
 const store = useCompaniesStore()
 const router = useRouter()
+const showConfirm = ref(false)
 
 const company = computed(() => store.getById(props.id))
 
@@ -22,6 +25,12 @@ function handleSave(data) {
 function handleRemove() {
   store.removeCompany(props.id)
   router.push({ name: 'companies' })
+}
+
+function handleSent() {
+  if (company.value.status === 'new') {
+    store.updateCompany(props.id, { status: 'contacted' })
+  }
 }
 </script>
 
@@ -36,16 +45,26 @@ function handleRemove() {
       <StatusBadge :status="company.status" />
     </div>
 
+    <EmailPanel :company="company" class="mb-6" @sent="handleSent" />
+
     <CompanyForm
-      :key="company.id"
+      :key="company.id + company.status"
       :initial-data="company"
       submit-label="Uložiť zmeny"
       @submit="handleSave"
     />
 
-    <button class="mt-4 text-muted transition-colors hover:text-rose-300" @click="handleRemove">
+    <button class="mt-4 text-muted transition-colors hover:text-rose-300" @click="showConfirm = true">
       Zmazať firmu
     </button>
+
+    <ConfirmDialog
+      v-model="showConfirm"
+      title="Zmazať firmu?"
+      :message="`Firma ${company.name} sa natrvalo odstráni.`"
+      confirm-label="Zmazať"
+      @confirm="handleRemove"
+    />
   </div>
 
   <div v-else>

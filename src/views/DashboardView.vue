@@ -1,8 +1,9 @@
 <script setup>
-import { computed } from 'vue'
+import { ref, computed } from 'vue'
 import { useCompaniesStore } from '../stores/companies'
 import StatCard from '../components/StatCard.vue'
 import CompanyCard from '../components/CompanyCard.vue'
+import ConfirmDialog from '../components/ConfirmDialog.vue'
 
 const store = useCompaniesStore()
 
@@ -15,6 +16,19 @@ const stats = [
 
 const total = computed(() => store.companies.length)
 const recent = computed(() => store.companies.slice(-3).reverse())
+
+const showConfirm = ref(false)
+const idToRemove = ref(null)
+const companyToRemove = computed(() => store.getById(idToRemove.value))
+
+function askRemove(id) {
+  idToRemove.value = id
+  showConfirm.value = true
+}
+
+function confirmRemove() {
+  store.removeCompany(idToRemove.value)
+}
 </script>
 
 <template>
@@ -41,7 +55,14 @@ const recent = computed(() => store.companies.slice(-3).reverse())
       v-for="company in recent"
       :key="company.id"
       :company="company"
-      @remove="store.removeCompany"
+      @remove="askRemove"
+    />
+    <ConfirmDialog
+      v-model="showConfirm"
+      title="Zmazať firmu?"
+      :message="`Firma ${companyToRemove?.name} sa natrvalo odstráni.`"
+      confirm-label="Zmazať"
+      @confirm="confirmRemove"
     />
   </div>
 

@@ -4,6 +4,7 @@ import { useCompaniesStore } from '../stores/companies'
 import CompanyCard from '../components/CompanyCard.vue'
 import CompanyForm from '../components/CompanyForm.vue'
 import SearchFilter from '../components/SearchFilter.vue'
+import ConfirmDialog from '../components/ConfirmDialog.vue'
 
 const store = useCompaniesStore()
 const showForm = ref(false)
@@ -29,6 +30,19 @@ function handleAdd(data) {
   store.addCompany(data)
   showForm.value = false
 }
+
+const showConfirm = ref(false)
+const idToRemove = ref(null)
+const companyToRemove = computed(() => store.getById(idToRemove.value))
+
+function askRemove(id) {
+  idToRemove.value = id
+  showConfirm.value = true
+}
+
+function confirmRemove() {
+  store.removeCompany(idToRemove.value)
+}
 </script>
 
 <template>
@@ -48,7 +62,14 @@ function handleAdd(data) {
       v-for="company in filteredCompanies"
       :key="company.id"
       :company="company"
-      @remove="store.removeCompany"
+      @remove="askRemove"
+    />
+    <ConfirmDialog
+      v-model="showConfirm"
+      title="Zmazať firmu?"
+      :message="`Firma ${companyToRemove?.name} sa natrvalo odstráni.`"
+      confirm-label="Zmazať"
+      @confirm="confirmRemove"
     />
   </div>
 
